@@ -15,9 +15,8 @@
   const words = displayRows.map((word) => Array.from(word));
   const letterCount = words.reduce((count, word) => count + word.filter((character) => !/\s/u.test(character)).length, 0);
   const colors = [
-    ['#f4cf16', '#ad8909', '#fff18a', '#ad8909'], ['#ef563b', '#a62d2a', '#ff9b80', '#a62d2a'],
-    ['#fa8c28', '#ae5518', '#ffc16d', '#ae5518'], ['#36a84d', '#1d7136', '#8de59b', '#1d7136'],
-    ['#0799c5', '#096583', '#7de2fa', '#096583'], ['#5843a1', '#38276d', '#b5a4ff', '#38276d']
+    ['#f4cf16', '#ad8909'], ['#ef563b', '#a62d2a'], ['#fa8c28', '#ae5518'],
+    ['#36a84d', '#1d7136'], ['#0799c5', '#096583'], ['#5843a1', '#38276d']
   ];
   const typeStyles = ['round', 'round', 'round', 'round', 'serif', 'tall'];
   const bodies = [];
@@ -224,7 +223,7 @@
       button.classList.add(`stage-letter--${typeStyles[Math.floor(Math.random() * typeStyles.length)]}`);
       button.setAttribute('aria-describedby', 'letter-help');
       button.setAttribute('aria-label', `Move letter ${character}, ${index + 1} of ${letterCount}`);
-      button.style.setProperty('--tilt', `${(Math.random() * 20 - 10).toFixed(1)}deg`);
+      button.style.setProperty('--tilt', `${(Math.random() * 48 - 24).toFixed(1)}deg`);
       button.style.setProperty('--leave-delay', `${Math.floor(Math.random() * 110)}ms`);
       button.dataset.restX = (Math.random() * 0.28 - 0.14).toFixed(3);
       button.dataset.restY = (Math.random() * 0.48 - 0.24).toFixed(3);
@@ -233,8 +232,6 @@
       previousColor = colorIndex;
       button.style.setProperty('--magnet-color', colors[colorIndex][0]);
       button.style.setProperty('--magnet-side', colors[colorIndex][1]);
-      button.style.setProperty('--magnet-light', colors[colorIndex][2]);
-      button.style.setProperty('--magnet-dark', colors[colorIndex][3]);
       glyph.className = 'magnet-glyph';
       glyph.textContent = character.toLocaleUpperCase();
       glyph.dataset.glyph = character.toLocaleUpperCase();

@@ -22,7 +22,7 @@ The header includes RSS and every item in your Micro.blog `main` menu. A menu it
 
 Posts and pages open as regular pages with a calm, narrow reading column, generous spacing, and small playful color accents. They retain normal Hugo URLs and layouts. The theme supports `main` navigation, RSS, categories, tags, archives, and pagination.
 
-The site uses a compact Helvetica-style grotesk for navigation, reading text, and headings, set on a soft transit-sign grey. The magnets use rounded system lettering with a glossy, molded-plastic finish. The layout does not require image or icon files.
+The site uses a compact Helvetica-style grotesk for navigation, reading text, and headings, set on a soft transit-sign grey. The homepage keeps its colorful, mixed-style letter magnets. The layout does not require image or icon files.
 
 ## Local compatibility
 
