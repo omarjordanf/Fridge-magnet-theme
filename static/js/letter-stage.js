@@ -15,9 +15,10 @@
   const words = displayRows.map((word) => Array.from(word));
   const letterCount = words.reduce((count, word) => count + word.filter((character) => !/\s/u.test(character)).length, 0);
   const colors = [
-    ['#f4cf16', '#ad8909', '#fff18a', '#ad8909'], ['#ef563b', '#a62d2a', '#ff9b80', '#a62d2a'],
-    ['#fa8c28', '#ae5518', '#ffc16d', '#ae5518'], ['#36a84d', '#1d7136', '#8de59b', '#1d7136'],
-    ['#0799c5', '#096583', '#7de2fa', '#096583'], ['#5843a1', '#38276d', '#b5a4ff', '#38276d']
+    ['#ff3d67', '#bd174b', '#ffae7b', '#bd174b'], ['#ff8913', '#c44d1d', '#ffd05a', '#c44d1d'],
+    ['#ffd317', '#b78008', '#fff483', '#b78008'], ['#32dd45', '#138b35', '#a1ff77', '#138b35'],
+    ['#36c9cd', '#087b98', '#a0fff0', '#087b98'], ['#1478f4', '#123fbe', '#79efff', '#123fbe'],
+    ['#744af5', '#492fba', '#d477ff', '#492fba'], ['#ff3b9a', '#b32284', '#ffa0df', '#b32284']
   ];
   const typeStyles = ['round', 'round', 'round', 'round', 'serif', 'tall'];
   const bodies = [];
@@ -29,6 +30,15 @@
     node.dataset.y = String(y);
     node.style.setProperty('--x', `${x}px`);
     node.style.setProperty('--y', `${y}px`);
+  }
+
+  function visualPosition(node) {
+    const style = window.getComputedStyle(node);
+    const matrix = new DOMMatrixReadOnly(style.transform);
+    return {
+      x: matrix.m41 - (Number.parseFloat(style.getPropertyValue('--rest-x')) || 0),
+      y: matrix.m42 - (Number.parseFloat(style.getPropertyValue('--rest-y')) || 0)
+    };
   }
 
   function reset(node) {
@@ -81,10 +91,10 @@
   }
 
   function collide(active) {
-    bodies.forEach((other) => {
-      if (other === active) return;
-      const a = shape(active);
-      const b = shape(other);
+    const a = shape(active);
+    const others = bodies.filter((other) => other !== active).map((other) => ({ node: other, bounds: shape(other) }));
+    const bumps = [];
+    others.forEach(({ node: other, bounds: b }) => {
       const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
       const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       const key = [active.dataset.physicsId, other.dataset.physicsId].sort().join(':');
@@ -96,22 +106,35 @@
       const dx = horizontal ? (b.x >= a.x ? 1 : -1) : 0;
       const dy = horizontal ? 0 : (b.y >= a.y ? 1 : -1);
       const penetration = horizontal ? overlapX : overlapY;
-      // Separate the held letter from the contact edge; the struck letter gets a springy nudge.
-      setPosition(active, Number(active.dataset.x) - dx * (penetration + 1), Number(active.dataset.y) - dy * (penetration + 1));
       if (activeContacts.has(key)) return;
       activeContacts.add(key);
-      bump(other, dx, dy, Math.min(penetration * 0.25 + 16, 48));
+      bumps.push({ other, dx, dy, amount: Math.min(penetration * 0.25 + 16, 48) });
     });
+    // Read all hit boxes first, then apply the spring nudges together to avoid layout thrashing.
+    bumps.forEach(({ other, dx, dy, amount }) => bump(other, dx, dy, amount));
   }
 
-  function settleOverlaps(updateHome = false) {
-    world.classList.add('is-settling');
+  function settleOverlaps(updateHome = false, animate = false) {
+    if (!animate) world.classList.add('is-settling');
+    const current = bodies.map((body) => ({ x: Number(body.dataset.x || 0), y: Number(body.dataset.y || 0) }));
+    const measured = bodies.map(shape);
+    const base = measured.map((box, index) => ({
+      left: box.left - current[index].x, right: box.right - current[index].x,
+      top: box.top - current[index].y, bottom: box.bottom - current[index].y,
+      x: box.x - current[index].x, y: box.y - current[index].y
+    }));
+    const positions = current.map((point) => ({ ...point }));
+    const boxAt = (index) => ({
+      left: base[index].left + positions[index].x, right: base[index].right + positions[index].x,
+      top: base[index].top + positions[index].y, bottom: base[index].bottom + positions[index].y,
+      x: base[index].x + positions[index].x, y: base[index].y + positions[index].y
+    });
     for (let pass = 0; pass < 80; pass += 1) {
       let foundOverlap = false;
       for (let i = 0; i < bodies.length; i += 1) {
         for (let j = i + 1; j < bodies.length; j += 1) {
-          const a = shape(bodies[i]);
-          const b = shape(bodies[j]);
+          const a = boxAt(i);
+          const b = boxAt(j);
           const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
           const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
           if (overlapX <= 0 || overlapY <= 0) continue;
@@ -121,8 +144,10 @@
           const dy = horizontal ? 0 : (b.y >= a.y ? 1 : -1);
           const penetration = horizontal ? overlapX : overlapY;
           const push = penetration * 0.52 + 1;
-          setPosition(bodies[i], Number(bodies[i].dataset.x) - dx * push, Number(bodies[i].dataset.y) - dy * push);
-          setPosition(bodies[j], Number(bodies[j].dataset.x) + dx * push, Number(bodies[j].dataset.y) + dy * push);
+          positions[i].x -= dx * push;
+          positions[i].y -= dy * push;
+          positions[j].x += dx * push;
+          positions[j].y += dy * push;
         }
       }
       if (!foundOverlap) break;
@@ -133,15 +158,16 @@
     const rows = [...new Set(bodies.map((body) => body.parentElement))];
     rows.forEach((row) => {
       const rowBodies = bodies.filter((body) => body.parentElement === row);
-      const bounds = rowBodies.map(shape);
+      const rowIndexes = rowBodies.map((body) => bodies.indexOf(body));
+      const bounds = rowIndexes.map(boxAt);
       const left = Math.min(...bounds.map((box) => box.left));
       const right = Math.max(...bounds.map((box) => box.right));
       const shift = left < viewport.left + safe ? viewport.left + safe - left
         : right > viewport.right - safe ? viewport.right - safe - right : 0;
-      if (shift) rowBodies.forEach((body) => setPosition(body, Number(body.dataset.x) + shift, Number(body.dataset.y)));
+      if (shift) rowIndexes.forEach((index) => { positions[index].x += shift; });
     });
     // Center the complete, settled phrase in the available canvas.
-    const allBounds = bodies.map(shape);
+    const allBounds = bodies.map((_, index) => boxAt(index));
     const left = Math.min(...allBounds.map((box) => box.left));
     const right = Math.max(...allBounds.map((box) => box.right));
     const top = Math.min(...allBounds.map((box) => box.top));
@@ -150,12 +176,13 @@
     const targetY = viewport.top + (viewport.height - (bottom - top)) / 2 - top;
     const shiftX = Math.max(viewport.left + safe - left, Math.min(viewport.right - safe - right, targetX));
     const shiftY = Math.max(viewport.top + safe - top, Math.min(viewport.bottom - safe - bottom, targetY));
-    bodies.forEach((body) => setPosition(body, Number(body.dataset.x) + shiftX, Number(body.dataset.y) + shiftY));
+    positions.forEach((point) => { point.x += shiftX; point.y += shiftY; });
+    bodies.forEach((body, index) => setPosition(body, positions[index].x, positions[index].y));
     if (updateHome) bodies.forEach((body) => {
       body.dataset.homeX = body.dataset.x;
       body.dataset.homeY = body.dataset.y;
     });
-    requestAnimationFrame(() => requestAnimationFrame(() => world.classList.remove('is-settling')));
+    if (!animate) requestAnimationFrame(() => requestAnimationFrame(() => world.classList.remove('is-settling')));
   }
 
   function addInteraction(node, index) {
@@ -175,25 +202,48 @@
       event.preventDefault();
       setPosition(node, Number(node.dataset.x) + move[0], Number(node.dataset.y) + move[1]);
       collide(node);
+      settleOverlaps(true, true);
     });
 
     let drag;
+    let dragFrame;
     node.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
-      drag = { x: event.clientX, y: event.clientY, startX: Number(node.dataset.x || 0), startY: Number(node.dataset.y || 0) };
+      const current = visualPosition(node);
+      setPosition(node, current.x, current.y);
       node.classList.add('is-dragging');
+      drag = {
+        x: event.clientX, y: event.clientY,
+        startX: current.x, startY: current.y,
+        clientX: event.clientX, clientY: event.clientY
+      };
       node.setPointerCapture(event.pointerId);
     });
     node.addEventListener('pointermove', (event) => {
       if (!drag || !node.hasPointerCapture(event.pointerId)) return;
-      setPosition(node, drag.startX + event.clientX - drag.x, drag.startY + event.clientY - drag.y);
-      collide(node);
+      drag.clientX = event.clientX;
+      drag.clientY = event.clientY;
+      if (dragFrame) return;
+      dragFrame = requestAnimationFrame(() => {
+        dragFrame = 0;
+        if (!drag) return;
+        setPosition(node, drag.startX + drag.clientX - drag.x, drag.startY + drag.clientY - drag.y);
+        collide(node);
+      });
     });
     const finish = (event) => {
-      if (drag && event.type === 'pointerup') {
-        setPosition(node, drag.startX + event.clientX - drag.x, drag.startY + event.clientY - drag.y);
-        collide(node);
-        settleOverlaps(true);
+      if (drag) {
+        if (dragFrame) cancelAnimationFrame(dragFrame);
+        dragFrame = 0;
+        if (event.type === 'pointerup') {
+          drag.clientX = event.clientX;
+          drag.clientY = event.clientY;
+          setPosition(node, drag.startX + drag.clientX - drag.x, drag.startY + drag.clientY - drag.y);
+          collide(node);
+        }
+        drag = null;
+        node.classList.remove('is-dragging');
+        settleOverlaps(true, true);
       }
       drag = null;
       node.classList.remove('is-dragging');
@@ -229,7 +279,7 @@
       button.dataset.restX = (Math.random() * 0.28 - 0.14).toFixed(3);
       button.dataset.restY = (Math.random() * 0.48 - 0.24).toFixed(3);
       let colorIndex = Math.floor(Math.random() * (colors.length - 1));
-      if (colorIndex >= previousColor) colorIndex += 1;
+      if (previousColor >= 0 && colorIndex >= previousColor) colorIndex += 1;
       previousColor = colorIndex;
       button.style.setProperty('--magnet-color', colors[colorIndex][0]);
       button.style.setProperty('--magnet-side', colors[colorIndex][1]);
@@ -237,7 +287,6 @@
       button.style.setProperty('--magnet-dark', colors[colorIndex][3]);
       glyph.className = 'magnet-glyph';
       glyph.textContent = character.toLocaleUpperCase();
-      glyph.dataset.glyph = character.toLocaleUpperCase();
       glyph.dataset.glyph = character.toLocaleUpperCase();
       button.appendChild(glyph);
       row.appendChild(button);

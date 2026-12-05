@@ -64,7 +64,7 @@ html.site-home body.home .page-content { position: fixed; inset: var(--stage-top
 .stage-letter--tall .magnet-glyph { font-family: "Arial Narrow", sans-serif; font-weight: 700; letter-spacing: -.015em; -webkit-text-stroke: .012em var(--magnet-side, #a43b3b); transform: scale(1.02, 1.12); }
 .stage-letter:hover { z-index: 4; }
 .stage-letter:focus-visible { position: relative; z-index: 1; outline: 2px solid #777; outline-offset: -10px; border-radius: 22%; }
-.stage-letter.is-dragging { z-index: 8; transition-duration: .04s; }
+.stage-letter.is-dragging { z-index: 8; transition: none; }
 .magnet-world.is-settling .stage-letter { transition: none !important; }
 .home.is-leaving .stage-letter { animation: magnet-leave .24s cubic-bezier(.5, 0, .8, .25) both; animation-delay: var(--leave-delay, 0ms); }
 @keyframes magnet-leave { to { opacity: 0; transform: translate(calc(var(--x, 0px) + var(--rest-x, 0px)), calc(var(--y, 0px) + var(--rest-y, 0px) + 70px)) rotate(calc(var(--tilt, 0deg) + 34deg)) scale(.78); } }

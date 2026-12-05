@@ -10,7 +10,7 @@
 </script>
 <meta name="description" content="{{ if .IsHome }}{{ .Site.Params.description | default .Site.Title }}{{ else if .Description }}{{ .Description | plainify }}{{ else }}{{ .Summary | plainify }}{{ end }}">
 <link rel="canonical" href="{{ .Permalink }}">
-<link rel="stylesheet" href="{{ printf "%s?v=24" ("css/main.css" | relURL) }}">
+<link rel="stylesheet" href="{{ printf "%s?v=26" ("css/main.css" | relURL) }}">
 <link rel="icon" href="{{ .Site.Params.favicon | default "favicon.svg" | relURL }}" type="image/svg+xml">
 {{ with .OutputFormats.Get "RSS" }}<link rel="alternate" type="application/rss+xml" title="{{ $.Site.Title }}" href="{{ .RelPermalink }}">{{ end }}
 <meta name="twitter:card" content="summary">
