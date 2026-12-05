@@ -11,15 +11,19 @@
 
   document.body.classList.add('letters-active');
   const sourceWords = heading.textContent.trim().split(/\s+/u);
-  const displayRows = sourceWords.length === 3 ? [`${sourceWords[0]} ${sourceWords[1]}`, sourceWords[2]] : sourceWords;
+  const displayRows = sourceWords;
   const words = displayRows.map((word) => Array.from(word));
   const letterCount = words.reduce((count, word) => count + word.filter((character) => !/\s/u.test(character)).length, 0);
   const colors = [
-    ['#ff3d67', '#bd174b', '#ffae7b', '#bd174b'], ['#ff8913', '#c44d1d', '#ffd05a', '#c44d1d'],
-    ['#ffd317', '#b78008', '#fff483', '#b78008'], ['#32dd45', '#138b35', '#a1ff77', '#138b35'],
-    ['#36c9cd', '#087b98', '#a0fff0', '#087b98'], ['#1478f4', '#123fbe', '#79efff', '#123fbe'],
-    ['#744af5', '#492fba', '#d477ff', '#492fba'], ['#ff3b9a', '#b32284', '#ffa0df', '#b32284']
+    ['#ff1748', '#d70d39', '#ff946f', '#d70d39'], ['#ff7900', '#dc4100', '#ffc447', '#dc4100'],
+    ['#ffd000', '#df9a00', '#fff36a', '#df9a00'], ['#16df36', '#079b24', '#a0ff61', '#079b24'],
+    ['#00cfb5', '#008c8a', '#82ffdc', '#008c8a'], ['#0788ff', '#0752dc', '#72f3ff', '#0752dc'],
+    ['#713bff', '#4d20cf', '#d45fff', '#4d20cf'], ['#ff00a8', '#c90080', '#ff8ae4', '#c90080']
   ];
+  const rowLayouts = [
+    [-0.1, 0.03, 0.11], [0.1, -0.08, 0.02], [-0.04, 0.12, -0.09], [0.06, -0.12, 0.08], [0, 0.1, -0.05]
+  ];
+  const chosenRowLayout = rowLayouts[Math.floor(Math.random() * rowLayouts.length)];
   const typeStyles = ['round', 'round', 'round', 'round', 'serif', 'tall'];
   const bodies = [];
   const activeContacts = new Set();
@@ -63,6 +67,7 @@
       body.style.setProperty('--rest-x', `${(Number(body.dataset.restX) * width).toFixed(1)}px`);
       body.style.setProperty('--rest-y', `${(Number(body.dataset.restY) * width).toFixed(1)}px`);
     });
+    [...field.children].forEach((row) => row.style.setProperty('--row-rest-x', `${(Number(row.dataset.shiftUnits || 0) * width).toFixed(1)}px`));
   }
 
   function shape(node) {
@@ -254,9 +259,10 @@
     bodies.push(node);
   }
 
-  words.forEach((word) => {
+  words.forEach((word, rowIndex) => {
     const row = document.createElement('div');
     row.className = 'stage-word';
+    row.dataset.shiftUnits = String(chosenRowLayout[rowIndex % chosenRowLayout.length]);
     field.appendChild(row);
     word.forEach((character) => {
       if (/\s/u.test(character)) {
