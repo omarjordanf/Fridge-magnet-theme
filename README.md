@@ -22,11 +22,15 @@ The header includes RSS and every item in your Micro.blog `main` menu. A menu it
 
 Posts and pages open as regular pages with a calm, narrow reading column, generous spacing, and small playful color accents. They retain normal Hugo URLs and layouts. The theme supports `main` navigation, RSS, categories, tags, archives, and pagination.
 
-The site uses DM Sans for navigation and reading text, with Instrument Serif for editorial headings. Rounded system lettering and Nunito remain reserved for the fridge magnets. The layout does not require image or icon files.
+The site uses a compact Helvetica-style grotesk for navigation, reading text, and headings, set on a soft transit-sign grey. The magnets use rounded system lettering with a glossy, molded-plastic finish. The layout does not require image or icon files.
 
 ## Local compatibility
 
 The theme was built and checked locally with Hugo 0.91, 0.117, and 0.158. Select the Hugo version available in your Micro.blog Design settings.
+
+## Refresh archive
+
+The pre-refresh theme is preserved as `archive/theme-before-refresh-2026-12-05.tar.gz`. Extract it into a separate folder to restore the original files.
 
 ## Credits and license
 

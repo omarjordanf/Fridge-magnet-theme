@@ -15,8 +15,9 @@
   const words = displayRows.map((word) => Array.from(word));
   const letterCount = words.reduce((count, word) => count + word.filter((character) => !/\s/u.test(character)).length, 0);
   const colors = [
-    ['#f4cf16', '#ad8909'], ['#ef563b', '#a62d2a'], ['#fa8c28', '#ae5518'],
-    ['#36a84d', '#1d7136'], ['#0799c5', '#096583'], ['#5843a1', '#38276d']
+    ['#f4cf16', '#ad8909', '#fff18a', '#ad8909'], ['#ef563b', '#a62d2a', '#ff9b80', '#a62d2a'],
+    ['#fa8c28', '#ae5518', '#ffc16d', '#ae5518'], ['#36a84d', '#1d7136', '#8de59b', '#1d7136'],
+    ['#0799c5', '#096583', '#7de2fa', '#096583'], ['#5843a1', '#38276d', '#b5a4ff', '#38276d']
   ];
   const typeStyles = ['round', 'round', 'round', 'round', 'serif', 'tall'];
   const bodies = [];
@@ -38,14 +39,15 @@
 
   function fitField() {
     const longestRowUnits = Math.max(...words.map((word) => word.reduce((total, character) => total + (character === ' ' ? 0.28 : 1), 0)));
-    const sideSpace = window.innerWidth <= 600 ? 24 : 112;
-    const width = Math.max(18, Math.min(220, (window.innerWidth - sideSpace) / longestRowUnits, (window.innerHeight - 150) / (words.length * 1.55)));
     const header = document.querySelector('.site-header');
     const footer = document.querySelector('.site-footer');
     const stageTop = Math.max(88, header ? header.getBoundingClientRect().bottom : 88);
     const stageBottom = Math.max(64, footer ? window.innerHeight - footer.getBoundingClientRect().top : 64);
     document.documentElement.style.setProperty('--stage-top', `${stageTop}px`);
     document.documentElement.style.setProperty('--stage-bottom', `${stageBottom}px`);
+    const bounds = world.getBoundingClientRect();
+    const safe = window.innerWidth <= 600 ? 12 : 28;
+    const width = Math.max(12, Math.min(220, (bounds.width - safe * 2) / longestRowUnits, (bounds.height - safe * 2) / (words.length * 1.55)));
     field.style.setProperty('--mark-size', `${width}px`);
     bodies.forEach((body) => {
       body.style.setProperty('--rest-x', `${(Number(body.dataset.restX) * width).toFixed(1)}px`);
@@ -222,7 +224,7 @@
       button.classList.add(`stage-letter--${typeStyles[Math.floor(Math.random() * typeStyles.length)]}`);
       button.setAttribute('aria-describedby', 'letter-help');
       button.setAttribute('aria-label', `Move letter ${character}, ${index + 1} of ${letterCount}`);
-      button.style.setProperty('--tilt', `${(Math.random() * 48 - 24).toFixed(1)}deg`);
+      button.style.setProperty('--tilt', `${(Math.random() * 20 - 10).toFixed(1)}deg`);
       button.style.setProperty('--leave-delay', `${Math.floor(Math.random() * 110)}ms`);
       button.dataset.restX = (Math.random() * 0.28 - 0.14).toFixed(3);
       button.dataset.restY = (Math.random() * 0.48 - 0.24).toFixed(3);
@@ -231,6 +233,8 @@
       previousColor = colorIndex;
       button.style.setProperty('--magnet-color', colors[colorIndex][0]);
       button.style.setProperty('--magnet-side', colors[colorIndex][1]);
+      button.style.setProperty('--magnet-light', colors[colorIndex][2]);
+      button.style.setProperty('--magnet-dark', colors[colorIndex][3]);
       glyph.className = 'magnet-glyph';
       glyph.textContent = character.toLocaleUpperCase();
       button.appendChild(glyph);
@@ -241,13 +245,14 @@
 
   fitField();
   settleOverlaps(true);
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
+  let resizeFrame;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
       fitField();
       settleOverlaps(true);
     });
-  }
-  window.addEventListener('resize', fitField, { passive: true });
+  }, { passive: true });
 
   document.querySelectorAll('.site-header a[href]').forEach((link) => {
     link.addEventListener('click', (event) => {
