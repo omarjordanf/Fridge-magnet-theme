@@ -237,6 +237,7 @@
       button.style.setProperty('--magnet-dark', colors[colorIndex][3]);
       glyph.className = 'magnet-glyph';
       glyph.textContent = character.toLocaleUpperCase();
+      glyph.dataset.glyph = character.toLocaleUpperCase();
       button.appendChild(glyph);
       row.appendChild(button);
       addInteraction(button, index);
